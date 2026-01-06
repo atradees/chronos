@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Atradees' Trading Sessions</title>
+    <title>NY TAPE | ICT Algorithmic Timing</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -35,10 +35,7 @@
             transition: background 0.3s ease; touch-action: none;
         }
 
-        #chronos {
-            display: block; position: absolute; top: 0; left: 0;
-            width: 100%; height: 100%; z-index: 10;
-        }
+        #chronos { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
 
         .hud-glass {
             backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
@@ -69,16 +66,8 @@
         }
         #control-dock.active { transform: translateY(-50%) translateX(0); }
 
-        .fade-in { animation: fadeIn 0.3s ease forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
-
         @media (max-width: 640px) {
-            #control-dock { 
-                right: 0; left: 0; top: auto; bottom: 0; width: 100%; 
-                transform: translateY(100%) translateX(0); 
-                border-radius: 32px 32px 0 0; 
-                max-height: 80vh;
-            }
+            #control-dock { right: 0; left: 0; top: auto; bottom: 0; width: 100%; transform: translateY(100%) translateX(0); border-radius: 32px 32px 0 0; }
             #control-dock.active { transform: translateY(0) translateX(0); }
         }
     </style>
@@ -104,7 +93,7 @@
         </div>
 
         <div id="reset-zone" class="mt-4 hidden pointer-events-auto">
-            <button onclick="resetToNow()" class="hud-glass px-4 py-2 rounded-full flex items-center gap-2 fade-in bg-blue-600 border-none text-white shadow-lg active:scale-95 transition-transform">
+            <button onclick="resetToNow()" class="hud-glass px-4 py-2 rounded-full flex items-center gap-2 bg-blue-600 border-none text-white shadow-lg active:scale-95 transition-transform">
                 <i data-lucide="refresh-cw" class="w-3 h-3"></i>
                 <span class="text-[9px] font-bold uppercase tracking-widest">Reset Tape</span>
             </button>
@@ -115,7 +104,7 @@
         <div class="hud-glass p-3 rounded-[2rem] pointer-events-auto shadow-2xl">
             <div class="space-y-1" id="session-list"></div>
             
-            <button onclick="document.getElementById('control-dock').classList.toggle('active')" class="w-full mt-3 py-3 flex justify-center items-center gap-2 border-t border-white border-opacity-5 hover:bg-white hover:bg-opacity-5 rounded-b-2xl transition-all active:scale-95">
+            <button onclick="document.getElementById('control-dock').classList.toggle('active')" class="w-full mt-3 py-3 flex justify-center items-center gap-2 border-t border-white border-opacity-5 hover:bg-white hover:bg-opacity-5 rounded-b-2xl transition-all">
                 <i data-lucide="settings-2" class="w-4 h-4 opacity-40"></i>
                 <span class="label-tech opacity-40">Configuration</span>
             </button>
@@ -158,7 +147,7 @@
 
             <div class="pt-8 border-t border-white border-opacity-5 flex flex-col items-center gap-1">
                 <span class="mono text-[8px] font-bold tracking-[0.2em] opacity-30 uppercase">atradees network</span>
-                <span class="text-[6px] opacity-20">v2.3.0 Mobile-Fixed</span>
+                <span class="text-[6px] opacity-20">v2.4.0 High-Compression</span>
             </div>
         </div>
     </div>
@@ -167,31 +156,31 @@
 
     <script>
         const SESSIONS = [
-            { name: "SYDNEY", start: 17, end: 2, color: [234, 179, 8], zone: "Australia/Sydney" },
-            { name: "TOKYO", start: 19, end: 4, color: [6, 182, 212], zone: "Asia/Tokyo" },
-            { name: "LONDON", start: 3, end: 12, color: [99, 102, 241], zone: "Europe/London" },
-            { name: "NEW YORK", start: 8, end: 17, color: [244, 63, 94], zone: "America/New_York" }
+            { name: "SYDNEY", start: 17, end: 2, color: [234, 179, 8], lane: 0 },
+            { name: "LONDON", start: 3, end: 12, color: [99, 102, 241], lane: 0 },
+            { name: "TOKYO", start: 19, end: 4, color: [6, 182, 212], lane: 1 },
+            { name: "NEW YORK", start: 8, end: 17, color: [244, 63, 94], lane: 1 }
         ];
 
         const ICT_DATA = {
             ranges: [
-                { name: "CBDR", start: 14, end: 20, color: [148, 163, 184], style: "box", y: -130 },
-                { name: "ASIAN", start: 20, end: 0, color: [100, 116, 139], style: "box", y: -130 }
+                { name: "CBDR", start: 14, end: 20, color: [148, 163, 184], style: "box", y: -110 },
+                { name: "ASIAN", start: 20, end: 0, color: [100, 116, 139], style: "box", y: -110 }
             ],
             killzones_fx: [
-                { name: "LO-KZ", start: 2, end: 5, color: [16, 185, 129], style: "bracket", y: 100 },
-                { name: "NY-KZ", start: 7, end: 10, color: [239, 68, 68], style: "bracket", y: 100 },
-                { name: "LC-KZ", start: 10, end: 12, color: [249, 115, 22], style: "bracket", y: 100 }
+                { name: "LO-KZ", start: 2, end: 5, color: [16, 185, 129], style: "bracket", y: 60 },
+                { name: "NY-KZ", start: 7, end: 10, color: [239, 68, 68], style: "bracket", y: 60 },
+                { name: "LC-KZ", start: 10, end: 12, color: [249, 115, 22], style: "bracket", y: 60 }
             ],
             killzones_idx: [
-                { name: "LO-KZ", start: 2, end: 5, color: [16, 185, 129], style: "bracket", y: 100 },
-                { name: "NY-AM", start: 8.5, end: 12, color: [239, 68, 68], style: "bracket", y: 100 },
-                { name: "NY-PM", start: 13.5, end: 16, color: [234, 179, 8], style: "bracket", y: 100 }
+                { name: "LO-KZ", start: 2, end: 5, color: [16, 185, 129], style: "bracket", y: 60 },
+                { name: "NY-AM", start: 8.5, end: 12, color: [239, 68, 68], style: "bracket", y: 60 },
+                { name: "NY-PM", start: 13.5, end: 16, color: [234, 179, 8], style: "bracket", y: 60 }
             ],
             silver: [
-                { name: "L-SB", start: 3, end: 4, color: [59, 130, 246], style: "solid", y: 140 },
-                { name: "AM-SB", start: 10, end: 11, color: [59, 130, 246], style: "solid", y: 140 },
-                { name: "PM-SB", start: 14, end: 15, color: [59, 130, 246], style: "solid", y: 140 }
+                { name: "L-SB", start: 3, end: 4, color: [59, 130, 246], style: "solid", y: 110 },
+                { name: "AM-SB", start: 10, end: 11, color: [59, 130, 246], style: "solid", y: 110 },
+                { name: "PM-SB", start: 14, end: 15, color: [59, 130, 246], style: "solid", y: 110 }
             ]
         };
 
@@ -214,31 +203,23 @@
 
         function resize() {
             dpr = window.devicePixelRatio || 1;
-            // Gunakan nilai viewport yang lebih stabil
-            w = window.innerWidth;
-            h = window.innerHeight;
-            canvas.width = w * dpr;
-            canvas.height = h * dpr;
+            w = window.innerWidth; h = window.innerHeight;
+            canvas.width = w * dpr; canvas.height = h * dpr;
             ctx.scale(dpr, dpr);
         }
 
         function render() {
             const ny = getNYTime();
-            if (isLive) {
-                offsetMinutes = 0;
-                document.getElementById('reset-zone').classList.add('hidden');
-            } else {
-                document.getElementById('reset-zone').classList.remove('hidden');
-            }
+            if (isLive) { offsetMinutes = 0; document.getElementById('reset-zone').classList.add('hidden'); }
+            else { document.getElementById('reset-zone').classList.remove('hidden'); }
 
             const viewMin = (ny.totalMin + offsetMinutes + 2880) % 1440;
             const theme = THEMES[currentTheme];
-            
             ctx.fillStyle = theme.bg;
             ctx.fillRect(0,0,w,h);
 
-            // Responsive Logic
-            const centerY = w < 640 ? h * 0.48 : h * 0.52;
+            // COMPRESSION STRATEGY: 
+            const centerY = w < 640 ? h * 0.40 : h * 0.5;
             const pxPerMin = w < 640 ? 3.0 : 4.5;
             const cx = w/2;
 
@@ -249,15 +230,14 @@
                 if (x < -100 || x > w + 100) continue;
                 ctx.strokeStyle = theme.grid;
                 ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-                
                 ctx.fillStyle = theme.textDim;
                 ctx.font = "600 9px Inter"; ctx.textAlign = 'center';
                 ctx.fillText(`${hour}:00`, x, centerY + 160);
             }
 
-            // DRAW SESSIONS
-            SESSIONS.forEach((s, i) => {
-                const y = (centerY - 80) + i * 44;
+            // DRAW COMPRESSED SESSIONS (Sydney-London & Tokyo-NY)
+            SESSIONS.forEach((s) => {
+                const y = (centerY - 60) + s.lane * 48;
                 let dur = (s.end - s.start + 24) % 24 * 60;
                 [-1, 0, 1].forEach(off => {
                     const x = cx + (s.start * 60 - viewMin + off * 1440) * pxPerMin;
@@ -266,11 +246,11 @@
                     const active = (cx >= x && cx <= x + width);
                     ctx.fillStyle = `rgba(${s.color.join(',')}, ${active ? 0.25 : 0.05})`;
                     ctx.strokeStyle = `rgba(${s.color.join(',')}, ${active ? 0.6 : 0.2})`;
-                    ctx.beginPath(); ctx.roundRect(x, y, width, 34, 10); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.roundRect(x, y, width, 36, 10); ctx.fill(); ctx.stroke();
                     if (x + width > 20) {
                         ctx.fillStyle = active ? theme.activeText : theme.textDim;
                         ctx.font = "800 11px Inter"; ctx.textAlign = "left";
-                        ctx.fillText(s.name, Math.max(x + 12, Math.min(x + width - 75, 30)), y + 21);
+                        ctx.fillText(s.name, Math.max(x + 12, Math.min(x + width - 75, 30)), y + 23);
                     }
                 });
             });
@@ -300,12 +280,12 @@
 
                     if (item.style === 'bracket') {
                         ctx.fillStyle = `rgba(${item.color.join(',')}, ${active ? 0.22 : 0.03})`;
-                        ctx.fillRect(x, y, width, 48);
+                        ctx.fillRect(x, y, width, 50);
                         ctx.strokeStyle = active ? `rgb(${item.color.join(',')})` : `rgba(${item.color.join(',')}, 0.3)`;
                         ctx.lineWidth = active ? 3 : 1.5;
                         ctx.beginPath();
-                        ctx.moveTo(x+15, y); ctx.lineTo(x, y); ctx.lineTo(x, y+48); ctx.lineTo(x+15, y+48);
-                        ctx.moveTo(x+width-15, y); ctx.lineTo(x+width, y); ctx.lineTo(x+width, y+48); ctx.lineTo(x+width-15, y+48);
+                        ctx.moveTo(x+15, y); ctx.lineTo(x, y); ctx.lineTo(x, y+50); ctx.lineTo(x+15, y+50);
+                        ctx.moveTo(x+width-15, y); ctx.lineTo(x+width, y); ctx.lineTo(x+width, y+50); ctx.lineTo(x+width-15, y+50);
                         ctx.stroke();
                         if (active) {
                             ctx.fillStyle = `rgb(${item.color.join(',')})`; ctx.font = "900 11px Inter"; ctx.textAlign = "center";
@@ -320,7 +300,7 @@
                     } else if (item.style === 'solid') {
                         ctx.fillStyle = active ? `rgb(${item.color.join(',')})` : `rgba(${item.color.join(',')}, 0.2)`;
                         ctx.beginPath(); ctx.roundRect(x, y, width, 18, 9); ctx.fill();
-                        if(active) { ctx.fillStyle="#fff"; ctx.font="900 8px Inter"; ctx.textAlign="center"; ctx.fillText("SB WINDOW", x+width/2, y+12); }
+                        if(active) { ctx.fillStyle="#fff"; ctx.font="900 8px Inter"; ctx.textAlign="center"; ctx.fillText("SB WINDOW", x+width/2, y + 12); }
                     }
                 });
             });
@@ -331,12 +311,16 @@
             document.getElementById('est-s').innerText = ny.ss.toString().padStart(2,'0');
             document.getElementById('local-clock').innerText = new Date().toLocaleTimeString();
             let html = '';
-            SESSIONS.forEach(s => {
-                const start = s.start * 60;
-                const end = s.end * 60;
+            
+            SESSIONS.forEach((s, i) => {
+                // Konversi data jam sesi ke format menit NY Tape
+                const start = (s.name === "SYDNEY") ? 17*60 : (s.name === "TOKYO") ? 19*60 : (s.name === "LONDON") ? 3*60 : 8*60;
+                const end = (s.name === "SYDNEY") ? 2*60 : (s.name === "TOKYO") ? 4*60 : (s.name === "LONDON") ? 12*60 : 17*60;
+                
                 const isOpen = end < start ? (viewMin >= start || viewMin < end) : (viewMin >= start && viewMin < end);
                 const col = isOpen ? `rgb(${s.color.join(',')})` : (currentTheme === 'dark' ? '#222' : '#D1D5DB');
-                const z = new Date(new Date().toLocaleString('en-US', {timeZone: s.zone}));
+                const zone = (s.name === "SYDNEY") ? "Australia/Sydney" : (s.name === "TOKYO") ? "Asia/Tokyo" : (s.name === "LONDON") ? "Europe/London" : "America/New_York";
+                const z = new Date(new Date().toLocaleString('en-US', {timeZone: zone}));
                 
                 html += `<div class="flex justify-between items-center h-9 px-3 rounded-xl ${isOpen ? 'bg-black bg-opacity-5' : ''}">
                     <div class="flex items-center gap-2">
@@ -381,18 +365,12 @@
             config.silver = document.getElementById('toggle-silver').checked;
         }
 
-        // --- STABILIZER INITIALIZATION ---
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            // Jeda mikro untuk stabilitas viewport mobile
-            setTimeout(() => {
-                resize();
-                render();
-            }, 100);
+            setTimeout(() => { resize(); render(); }, 100);
         });
 
         window.addEventListener('resize', resize);
-        window.addEventListener('orientationchange', () => setTimeout(resize, 200));
     </script>
 </body>
 </html>
