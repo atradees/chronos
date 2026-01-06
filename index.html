@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Atradees' Trading Sessions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #030303;
+            --glass: rgba(12, 12, 12, 0.85);
+            --border: rgba(255,255,255,0.08);
+            --text-main: #ffffff;
+            --text-dim: #6B7280;
+            --accent: #3B82F6;
+        }
+
+        [data-theme="light"] {
+            --bg: #F3F4F6;
+            --glass: rgba(255, 255, 255, 0.85);
+            --border: rgba(0,0,0,0.1);
+            --text-main: #111827;
+            --text-dim: #4B5563;
+            --accent: #2563EB;
+        }
+
+        body { 
+            background-color: var(--bg); color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; padding: 0;
+            width: 100vw; height: 100vh;
+            overflow: hidden; user-select: none;
+            transition: background 0.3s ease; touch-action: none;
+        }
+
+        #chronos {
+            display: block; position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%; z-index: 10;
+        }
+
+        .hud-glass {
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            background: var(--glass); border: 1px solid var(--border);
+        }
+        
+        .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+        .label-tech { font-size: 8px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; }
+
+        /* TOGGLE SWITCH */
+        .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(128,128,128,0.2); transition: .3s; border-radius: 20px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(16px); }
+
+        #control-dock {
+            position: absolute; right: 20px; top: 50%; transform: translateY(-50%) translateX(120%);
+            width: 280px; z-index: 2000; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            max-height: 90vh; overflow-y: auto;
+        }
+        #control-dock.active { transform: translateY(-50%) translateX(0); }
+
+        .fade-in { animation: fadeIn 0.3s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 640px) {
+            #control-dock { 
+                right: 0; left: 0; top: auto; bottom: 0; width: 100%; 
+                transform: translateY(100%) translateX(0); 
+                border-radius: 32px 32px 0 0; 
+                max-height: 80vh;
+            }
+            #control-dock.active { transform: translateY(0) translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="absolute top-10 left-1/2 -translate-x-1/2 flex flex-col items-center z-50 pointer-events-none w-full px-4">
+        <div class="hud-glass px-8 py-4 rounded-3xl flex flex-col items-center min-w-[260px] pointer-events-auto">
+            <div class="flex items-center gap-2 mb-1 opacity-40 text-[var(--text-dim)]">
+                <i data-lucide="activity" class="w-3 h-3"></i>
+                <span class="text-[8px] font-bold tracking-[0.3em] uppercase">New York Tape</span>
+            </div>
+            
+            <div class="flex items-baseline gap-2 mt-[-2px]">
+                <div id="est-hm" class="text-4xl sm:text-5xl font-black mono tracking-tighter" style="color: var(--text-main)">00:00</div>
+                <div id="est-s" class="text-xl font-bold mono text-blue-500 w-[28px]">00</div>
+            </div>
+
+            <div class="mt-2 flex items-center gap-3 py-1 px-4 rounded-full bg-black bg-opacity-5 border border-white border-opacity-5">
+                <span class="label-tech opacity-40">Local Time</span>
+                <span class="mono text-xs font-bold" id="local-clock">00:00:00</span>
+            </div>
+        </div>
+
+        <div id="reset-zone" class="mt-4 hidden pointer-events-auto">
+            <button onclick="resetToNow()" class="hud-glass px-4 py-2 rounded-full flex items-center gap-2 fade-in bg-blue-600 border-none text-white shadow-lg active:scale-95 transition-transform">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                <span class="text-[9px] font-bold uppercase tracking-widest">Reset Tape</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 sm:left-10 sm:translate-x-0 z-50 pointer-events-none w-[85%] sm:w-64">
+        <div class="hud-glass p-3 rounded-[2rem] pointer-events-auto shadow-2xl">
+            <div class="space-y-1" id="session-list"></div>
+            
+            <button onclick="document.getElementById('control-dock').classList.toggle('active')" class="w-full mt-3 py-3 flex justify-center items-center gap-2 border-t border-white border-opacity-5 hover:bg-white hover:bg-opacity-5 rounded-b-2xl transition-all active:scale-95">
+                <i data-lucide="settings-2" class="w-4 h-4 opacity-40"></i>
+                <span class="label-tech opacity-40">Configuration</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="control-dock" class="hud-glass p-8 shadow-2xl">
+        <div class="flex justify-between items-center mb-8">
+            <span class="label-tech">HUD Blueprint</span>
+            <button onclick="document.getElementById('control-dock').classList.remove('active')" class="text-[var(--text-dim)]"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="space-y-8">
+            <div class="flex justify-between items-center p-4 rounded-2xl bg-black bg-opacity-10">
+                <span class="text-xs font-bold">Display Mode</span>
+                <button onclick="toggleTheme()" class="w-12 h-12 rounded-xl bg-white bg-opacity-5 flex items-center justify-center transition-all active:scale-90">
+                    <i data-lucide="moon" id="theme-icon" class="w-5 h-5 text-blue-500"></i>
+                </button>
+            </div>
+
+            <div class="flex bg-black bg-opacity-20 rounded-xl p-1">
+                <button class="flex-1 py-2.5 rounded-lg text-[10px] font-black text-white bg-blue-600" id="mode-fx" onclick="setMode('fx')">FOREX</button>
+                <button class="flex-1 py-2.5 rounded-lg text-[10px] font-black" style="color: var(--text-dim)" id="mode-idx" onclick="setMode('idx')">INDICES</button>
+            </div>
+
+            <div class="space-y-5">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold">Price Ranges</span>
+                    <label class="switch"><input type="checkbox" id="toggle-ranges" checked onclick="updateConfig()"><span class="slider"></span></label>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold">ICT Killzones</span>
+                    <label class="switch"><input type="checkbox" id="toggle-killzones" checked onclick="updateConfig()"><span class="slider"></span></label>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold">Silver Bullet</span>
+                    <label class="switch"><input type="checkbox" id="toggle-silver" checked onclick="updateConfig()"><span class="slider"></span></label>
+                </div>
+            </div>
+
+            <div class="pt-8 border-t border-white border-opacity-5 flex flex-col items-center gap-1">
+                <span class="mono text-[8px] font-bold tracking-[0.2em] opacity-30 uppercase">atradees network</span>
+                <span class="text-[6px] opacity-20">v2.3.0 Mobile-Fixed</span>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="chronos"></canvas>
+
+    <script>
+        const SESSIONS = [
+            { name: "SYDNEY", start: 17, end: 2, color: [234, 179, 8], zone: "Australia/Sydney" },
+            { name: "TOKYO", start: 19, end: 4, color: [6, 182, 212], zone: "Asia/Tokyo" },
+            { name: "LONDON", start: 3, end: 12, color: [99, 102, 241], zone: "Europe/London" },
+            { name: "NEW YORK", start: 8, end: 17, color: [244, 63, 94], zone: "America/New_York" }
+        ];
+
+        const ICT_DATA = {
+            ranges: [
+                { name: "CBDR", start: 14, end: 20, color: [148, 163, 184], style: "box", y: -130 },
+                { name: "ASIAN", start: 20, end: 0, color: [100, 116, 139], style: "box", y: -130 }
+            ],
+            killzones_fx: [
+                { name: "LO-KZ", start: 2, end: 5, color: [16, 185, 129], style: "bracket", y: 100 },
+                { name: "NY-KZ", start: 7, end: 10, color: [239, 68, 68], style: "bracket", y: 100 },
+                { name: "LC-KZ", start: 10, end: 12, color: [249, 115, 22], style: "bracket", y: 100 }
+            ],
+            killzones_idx: [
+                { name: "LO-KZ", start: 2, end: 5, color: [16, 185, 129], style: "bracket", y: 100 },
+                { name: "NY-AM", start: 8.5, end: 12, color: [239, 68, 68], style: "bracket", y: 100 },
+                { name: "NY-PM", start: 13.5, end: 16, color: [234, 179, 8], style: "bracket", y: 100 }
+            ],
+            silver: [
+                { name: "L-SB", start: 3, end: 4, color: [59, 130, 246], style: "solid", y: 140 },
+                { name: "AM-SB", start: 10, end: 11, color: [59, 130, 246], style: "solid", y: 140 },
+                { name: "PM-SB", start: 14, end: 15, color: [59, 130, 246], style: "solid", y: 140 }
+            ]
+        };
+
+        const THEMES = {
+            dark: { bg: '#030303', grid: 'rgba(255,255,255,0.04)', textDim: '#555', cursor: '#3B82F6', activeText: '#fff' },
+            light: { bg: '#F3F4F6', grid: 'rgba(0,0,0,0.06)', textDim: '#9CA3AF', cursor: '#2563EB', activeText: '#000' }
+        };
+
+        let config = { ranges: true, killzones: true, silver: true }, mode = 'fx', currentTheme = 'dark';
+        const canvas = document.getElementById('chronos'), ctx = canvas.getContext('2d');
+        let w, h, dpr, offsetMinutes = 0, isDragging = false, isLive = true, lastX = 0;
+
+        function getNYTime() {
+            const now = new Date();
+            const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, hour: 'numeric', minute: 'numeric', second: 'numeric' });
+            const p = fmt.formatToParts(now);
+            const get = t => parseInt(p.find(x => x.type === t).value);
+            return { hh: get('hour'), mm: get('minute'), ss: get('second'), totalMin: get('hour') * 60 + get('minute') + get('second') / 60 };
+        }
+
+        function resize() {
+            dpr = window.devicePixelRatio || 1;
+            // Gunakan nilai viewport yang lebih stabil
+            w = window.innerWidth;
+            h = window.innerHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        function render() {
+            const ny = getNYTime();
+            if (isLive) {
+                offsetMinutes = 0;
+                document.getElementById('reset-zone').classList.add('hidden');
+            } else {
+                document.getElementById('reset-zone').classList.remove('hidden');
+            }
+
+            const viewMin = (ny.totalMin + offsetMinutes + 2880) % 1440;
+            const theme = THEMES[currentTheme];
+            
+            ctx.fillStyle = theme.bg;
+            ctx.fillRect(0,0,w,h);
+
+            // Responsive Logic
+            const centerY = w < 640 ? h * 0.48 : h * 0.52;
+            const pxPerMin = w < 640 ? 3.0 : 4.5;
+            const cx = w/2;
+
+            // DRAW GRID
+            for (let i = -24; i <= 24; i++) {
+                const hour = (Math.floor(viewMin / 60) + i + 24) % 24;
+                const x = cx + (i * 60 - (viewMin % 60)) * pxPerMin;
+                if (x < -100 || x > w + 100) continue;
+                ctx.strokeStyle = theme.grid;
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                
+                ctx.fillStyle = theme.textDim;
+                ctx.font = "600 9px Inter"; ctx.textAlign = 'center';
+                ctx.fillText(`${hour}:00`, x, centerY + 160);
+            }
+
+            // DRAW SESSIONS
+            SESSIONS.forEach((s, i) => {
+                const y = (centerY - 80) + i * 44;
+                let dur = (s.end - s.start + 24) % 24 * 60;
+                [-1, 0, 1].forEach(off => {
+                    const x = cx + (s.start * 60 - viewMin + off * 1440) * pxPerMin;
+                    const width = dur * pxPerMin;
+                    if (x + width < 0 || x > w) return;
+                    const active = (cx >= x && cx <= x + width);
+                    ctx.fillStyle = `rgba(${s.color.join(',')}, ${active ? 0.25 : 0.05})`;
+                    ctx.strokeStyle = `rgba(${s.color.join(',')}, ${active ? 0.6 : 0.2})`;
+                    ctx.beginPath(); ctx.roundRect(x, y, width, 34, 10); ctx.fill(); ctx.stroke();
+                    if (x + width > 20) {
+                        ctx.fillStyle = active ? theme.activeText : theme.textDim;
+                        ctx.font = "800 11px Inter"; ctx.textAlign = "left";
+                        ctx.fillText(s.name, Math.max(x + 12, Math.min(x + width - 75, 30)), y + 21);
+                    }
+                });
+            });
+
+            if(config.ranges) drawLayer(viewMin, ICT_DATA.ranges, pxPerMin, cx, centerY);
+            const kz = mode === 'fx' ? ICT_DATA.killzones_fx : ICT_DATA.killzones_idx;
+            if(config.killzones) drawLayer(viewMin, kz, pxPerMin, cx, centerY);
+            if(config.silver) drawLayer(viewMin, ICT_DATA.silver, pxPerMin, cx, centerY);
+
+            ctx.strokeStyle = theme.cursor; ctx.setLineDash([8, 4]); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+
+            updateHUD(ny, viewMin);
+            requestAnimationFrame(render);
+        }
+
+        function drawLayer(viewMin, data, scale, cx, centerY) {
+            data.forEach(item => {
+                const start = item.start * 60, end = item.end * 60;
+                const dur = (end - start + 1440) % 1440;
+                const y = centerY + item.y;
+                [-1, 0, 1].forEach(off => {
+                    const x = cx + (start - viewMin + off * 1440) * scale;
+                    const width = dur * scale;
+                    if (x + width < 0 || x > w) return;
+                    const active = (cx >= x && cx <= x + width);
+
+                    if (item.style === 'bracket') {
+                        ctx.fillStyle = `rgba(${item.color.join(',')}, ${active ? 0.22 : 0.03})`;
+                        ctx.fillRect(x, y, width, 48);
+                        ctx.strokeStyle = active ? `rgb(${item.color.join(',')})` : `rgba(${item.color.join(',')}, 0.3)`;
+                        ctx.lineWidth = active ? 3 : 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(x+15, y); ctx.lineTo(x, y); ctx.lineTo(x, y+48); ctx.lineTo(x+15, y+48);
+                        ctx.moveTo(x+width-15, y); ctx.lineTo(x+width, y); ctx.lineTo(x+width, y+48); ctx.lineTo(x+width-15, y+48);
+                        ctx.stroke();
+                        if (active) {
+                            ctx.fillStyle = `rgb(${item.color.join(',')})`; ctx.font = "900 11px Inter"; ctx.textAlign = "center";
+                            ctx.fillText(item.name, x + width/2, y - 10);
+                        }
+                    } else if (item.style === 'box') {
+                        ctx.fillStyle = `rgba(${item.color.join(',')}, ${active ? 0.35 : 0.1})`;
+                        ctx.beginPath(); ctx.roundRect(x, y, width, 22, 6); ctx.fill();
+                        ctx.fillStyle = active ? THEMES[currentTheme].activeText : 'rgba(128,128,128,0.5)';
+                        ctx.font = "700 9px Mono"; ctx.textAlign="left";
+                        ctx.fillText(item.name, x+8, y+14);
+                    } else if (item.style === 'solid') {
+                        ctx.fillStyle = active ? `rgb(${item.color.join(',')})` : `rgba(${item.color.join(',')}, 0.2)`;
+                        ctx.beginPath(); ctx.roundRect(x, y, width, 18, 9); ctx.fill();
+                        if(active) { ctx.fillStyle="#fff"; ctx.font="900 8px Inter"; ctx.textAlign="center"; ctx.fillText("SB WINDOW", x+width/2, y+12); }
+                    }
+                });
+            });
+        }
+
+        function updateHUD(ny, viewMin) {
+            document.getElementById('est-hm').innerText = `${ny.hh.toString().padStart(2,'0')}:${ny.mm.toString().padStart(2,'0')}`;
+            document.getElementById('est-s').innerText = ny.ss.toString().padStart(2,'0');
+            document.getElementById('local-clock').innerText = new Date().toLocaleTimeString();
+            let html = '';
+            SESSIONS.forEach(s => {
+                const start = s.start * 60;
+                const end = s.end * 60;
+                const isOpen = end < start ? (viewMin >= start || viewMin < end) : (viewMin >= start && viewMin < end);
+                const col = isOpen ? `rgb(${s.color.join(',')})` : (currentTheme === 'dark' ? '#222' : '#D1D5DB');
+                const z = new Date(new Date().toLocaleString('en-US', {timeZone: s.zone}));
+                
+                html += `<div class="flex justify-between items-center h-9 px-3 rounded-xl ${isOpen ? 'bg-black bg-opacity-5' : ''}">
+                    <div class="flex items-center gap-2">
+                        <div class="w-1.5 h-1.5 rounded-full" style="background:${col}; box-shadow:${isOpen?'0 0 10px '+col:''}"></div>
+                        <span class="text-[10px] font-bold ${isOpen ? (currentTheme === 'dark' ? 'text-white' : 'text-black') : 'opacity-40'} tracking-wider">${s.name}</span>
+                    </div>
+                    <span class="text-[9px] mono opacity-40">${z.getHours().toString().padStart(2,'0')}:${z.getMinutes().toString().padStart(2,'0')}</span>
+                </div>`;
+            });
+            document.getElementById('session-list').innerHTML = html;
+        }
+
+        const getX = e => e.touches ? e.touches[0].clientX : e.clientX;
+        const start = e => { isDragging = true; lastX = getX(e); isLive = false; };
+        const move = e => { if (!isDragging) return; const delta = getX(e) - lastX; offsetMinutes -= delta / 3.5; lastX = getX(e); };
+        const end = () => isDragging = false;
+
+        canvas.addEventListener('mousedown', start);
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', start, {passive: true});
+        window.addEventListener('touchmove', move, {passive: true});
+        window.addEventListener('touchend', end);
+        window.addEventListener('wheel', e => { isLive = false; offsetMinutes += e.deltaY / 8; }, {passive: true});
+
+        function resetToNow() { isLive = true; }
+        function toggleTheme() { 
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark'; 
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            const icon = document.getElementById('theme-icon');
+            icon.setAttribute('data-lucide', currentTheme === 'dark' ? 'moon' : 'sun');
+            lucide.createIcons();
+        }
+        function setMode(m) { 
+            mode = m; 
+            document.getElementById('mode-fx').className = m==='fx' ? "flex-1 py-2.5 rounded-lg text-[10px] font-black text-white bg-blue-600" : "flex-1 py-2.5 rounded-lg text-[10px] font-black opacity-40";
+            document.getElementById('mode-idx').className = m==='idx' ? "flex-1 py-2.5 rounded-lg text-[10px] font-black text-white bg-blue-600" : "flex-1 py-2.5 rounded-lg text-[10px] font-black opacity-40";
+        }
+        function updateConfig() {
+            config.ranges = document.getElementById('toggle-ranges').checked;
+            config.killzones = document.getElementById('toggle-killzones').checked;
+            config.silver = document.getElementById('toggle-silver').checked;
+        }
+
+        // --- STABILIZER INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            // Jeda mikro untuk stabilitas viewport mobile
+            setTimeout(() => {
+                resize();
+                render();
+            }, 100);
+        });
+
+        window.addEventListener('resize', resize);
+        window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+    </script>
+</body>
+</html>
